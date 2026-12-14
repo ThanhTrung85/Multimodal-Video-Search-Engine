@@ -33,7 +33,7 @@ Natural-language object and moment retrieval across a local video library, as tw
 │   ├── utils/config.py        # load_section, resolve_crop_path, DB URL helper
 │   └── vision/                # tracker.py, embedder.py, embed_crops.py
 ├── tests/                     # pytest suite (markers: slow; db after TASKS group H)
-├── scripts/                   # [planned] reset_db.py, check_search_vs_numpy.py, validate_outputs.py
+├── scripts/                   # reset_db.py (user-only, destructive); [planned] check_search_vs_numpy.py, validate_outputs.py
 ├── eval/                      # [planned, TRACKED in git] evaluation queries and ground truth
 ├── notebooks/                 # [planned, Stage 3] baseline retrieval evaluation
 ├── frontend/                  # [planned, Stage 6] standalone UI, isolated from Python tooling
@@ -106,7 +106,7 @@ Each invariant is a rule that must hold after your change. "Gap" notes mark wher
 
 6. **Configuration and secrets (`src/utils/config.py`).**
    - The database URL comes from the environment (`DATABASE_URL`, or `POSTGRES_*` loaded from `docker/.env`); there is no default password and a missing variable raises a clear error. The SQLAlchemy engine is created lazily and sessions use `session_scope()` (TASKS B1-B2).
-   - Gap: the URL is currently hardcoded in `config.py` (TASKS B1 closes it).
+   - `EMBEDDING_DIM` lives in `src/utils/config.py`; `docker/.env` is located from the repo root and loaded with `override=False`.
 
 7. **Data contracts.**
    - `crop_path` is stored relative to the crop root (`tracker.output_dir`); resolve with `resolve_crop_path`.

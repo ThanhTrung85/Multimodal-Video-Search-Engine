@@ -23,3 +23,13 @@ embedder:
   model_name: openai/clip-vit-base-patch32
   batch_size: 64
   output_dir: data/embeddings
+
+paths:
+  video_root: data/raw_videos
+
+search:
+  candidates_factor: 20
+  max_candidates: 1000
+
+api:
+  cors_origins: ["http://localhost:3000", "http://localhost:5173"]

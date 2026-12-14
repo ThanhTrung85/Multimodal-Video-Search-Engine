@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy.orm import Session
 from sqlalchemy.dialects.postgresql import insert
 
-from src.db.database import SessionLocal, init_db
+from src.db.database import init_db, session_scope
 from src.db.models import Video, Track, Crop
 
 
@@ -24,13 +24,12 @@ def ingest_video_data(
     # Ensure tables and extensions exist
     init_db()
     
-    with SessionLocal() as session:
+    with session_scope() as session:
         try:
             # 1. UPSERT Video (Insert or Ignore if exists based on video_id)
             stmt_video = insert(Video).values(**video_info)
             stmt_video = stmt_video.on_conflict_do_nothing(index_elements=['video_id'])
             session.execute(stmt_video)
-            session.commit()
             
             # Fetch the actual database ID of the video
             db_video = session.query(Video).filter_by(video_id=video_info["video_id"]).first()
@@ -54,7 +53,6 @@ def ingest_video_data(
                     index_elements=['video_id', 'track_id']
                 )
                 session.execute(stmt_track)
-            session.commit()
 
             # Fetch the track IDs from the database to map them
             db_tracks = session.query(Track).filter_by(video_id=db_video.id).all()
@@ -77,10 +75,11 @@ def ingest_video_data(
             
             # Use bulk_save_objects for optimal performance
             session.bulk_save_objects(crop_objects)
-            session.commit()
-            print(f"Successfully ingested {len(crop_objects)} crops for video {video_info['video_id']}.")
 
         except Exception as e:
-            session.rollback()
+            # session_scope() rolls back the whole transaction.
             print(f"Ingestion failed: {e}")
             raise
+
+    # Reached only after session_scope() has committed.
+    print(f"Successfully ingested {len(crop_objects)} crops for video {video_info['video_id']}.")

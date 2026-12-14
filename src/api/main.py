@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from src.api.schemas import SearchRequest, SearchResponse
-from src.db.database import SessionLocal, init_db
+from src.db.database import init_db, session_scope
 from src.db.models import Video
 from src.db.search import search_similar_crops
 from src.vision.embedder import CLIPEmbedder
@@ -65,7 +65,7 @@ async def stream_video(video_id: str, request: Request):
     """
     Serve H264 video stream supporting fast-forward/rewind via HTTP 206 Partial Content.
     """
-    with SessionLocal() as db:
+    with session_scope() as db:
         video_record = db.query(Video).filter(Video.video_id == video_id).first()
         if not video_record or not os.path.exists(video_record.file_path):
             raise HTTPException(status_code=404, detail="Video not found")

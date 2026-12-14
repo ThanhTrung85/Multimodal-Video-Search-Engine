@@ -2,7 +2,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.db.database import SessionLocal
+from src.db.database import session_scope
 from src.db.models import Crop, Track, Video
 
 
@@ -21,7 +21,7 @@ def search_similar_crops(
     Returns:
         A list of dictionaries containing crop metadata, spatial information, and similarity distance.
     """
-    with SessionLocal() as session:
+    with session_scope() as session:
         # Calculate cosine distance using pgvector's <=> operator
         # Distance = 1 - cosine_similarity. Smaller distance means higher similarity.
         distance_expr = Crop.embedding.cosine_distance(query_vector).label("distance")

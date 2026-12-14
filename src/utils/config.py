@@ -2,13 +2,68 @@
 # File: src/utils/config.py
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote_plus
 
 import yaml
+from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
 
-# Ghi cứng chuỗi kết nối để đảm bảo không lấy nhầm biến môi trường cũ
-DATABASE_URL = "postgresql+psycopg2://root:secret@localhost:5432/videorag"
+# Single source of truth for the embedding dimension (CLIP ViT-B/32).
+EMBEDDING_DIM = 512
+
+# Resolved from this file, so it does not depend on the current working directory.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+ENV_FILE = REPO_ROOT / "docker" / ".env"
+
+_DB_DRIVER = "postgresql+psycopg2"
+
+
+def _env(name: str) -> str | None:
+    """Return a non-empty environment variable, or None."""
+    value = os.environ.get(name)
+    return value if value else None
+
+
+def get_database_url(db_name: str | None = None) -> str:
+    """Build the SQLAlchemy database URL from the environment.
+
+    Order of precedence:
+      1. ``DATABASE_URL`` (if ``db_name`` is given, only the database part is replaced).
+      2. ``POSTGRES_USER``, ``POSTGRES_PASSWORD``, ``POSTGRES_DB`` (unless ``db_name`` is
+         given), plus ``POSTGRES_HOST`` (default ``localhost``) and ``POSTGRES_PORT``
+         (default ``5432``).
+
+    ``docker/.env`` is loaded first without overriding variables already set in the
+    environment. There is no default password: missing variables raise ``RuntimeError``.
+    """
+    load_dotenv(ENV_FILE, override=False)
+
+    url = _env("DATABASE_URL")
+    if url:
+        if db_name:
+            return make_url(url).set(database=db_name).render_as_string(hide_password=False)
+        return url
+
+    required = ["POSTGRES_USER", "POSTGRES_PASSWORD"]
+    if not db_name:
+        required.append("POSTGRES_DB")
+    missing = [name for name in required if not _env(name)]
+    if missing:
+        raise RuntimeError(
+            "Database configuration is incomplete. Missing environment variable(s): "
+            f"{', '.join(missing)}. Set DATABASE_URL, or define POSTGRES_* in {ENV_FILE} "
+            "(copy docker/.env.example to docker/.env)."
+        )
+
+    user = quote_plus(os.environ["POSTGRES_USER"])
+    password = quote_plus(os.environ["POSTGRES_PASSWORD"])
+    host = _env("POSTGRES_HOST") or "localhost"
+    port = _env("POSTGRES_PORT") or "5432"
+    database = db_name or os.environ["POSTGRES_DB"]
+    return f"{_DB_DRIVER}://{user}:{password}@{host}:{port}/{database}"
 
 
 def load_section(config_path: str | Path | None, section: str, defaults: dict[str, Any]) -> dict[str, Any]:
