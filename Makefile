@@ -25,5 +25,5 @@ env:
 embed:
 	$(PYTHON) -m src.vision.embed_crops --video-id "$(ID)" --config configs/vision.yaml --no-db
 
-enbed-all:
+embed-all:
 	$(PYTHON) -m src.vision.embed_crops --all --config configs/vision.yaml --no-db

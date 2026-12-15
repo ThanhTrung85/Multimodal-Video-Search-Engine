@@ -210,3 +210,38 @@ class TestGitCommit:
         err = subprocess.TimeoutExpired(cmd="git", timeout=5)
         with patch.object(tracker_module.subprocess, "run", side_effect=err):
             assert get_git_commit() is None
+
+
+class TestEmptyCropStat:
+    def test_zero_area_box_counts_as_rejected_empty_crop(self, cfg: dict) -> None:
+        cfg.update(min_box_w=0, min_box_h=0)
+        frame = np.full((480, 640, 3), 180, dtype=np.uint8)
+        counter = {"n": 0}
+
+        def fake_read():
+            if counter["n"] < 1:
+                counter["n"] += 1
+                return True, frame.copy()
+            return False, None
+
+        cap = MagicMock()
+        cap.isOpened.return_value = True
+        cap.get.side_effect = lambda prop: {3: 640.0, 4: 480.0, 5: FPS}.get(prop, 0.0)
+        cap.read = fake_read
+        model = MagicMock()
+        model.names = {0: "person"}
+        zero_area = [100.0, 100.0, 100.0, 100.0]
+        model.track.return_value = [SimpleNamespace(boxes=_boxes([(1, zero_area, 0)]))]
+
+        with (
+            patch("src.vision.tracker.YOLO", return_value=model),
+            patch("src.vision.tracker.cv2.VideoCapture", return_value=cap),
+        ):
+            VideoTracker(cfg).process_video("fake.mp4", "vid")
+
+        stats = json.loads((Path(cfg["output_dir"]) / "vid" / "stats.json").read_text())
+        assert stats["rejected_empty_crop"] == 1
+        assert stats["accepted"] == 0
+        assert stats["attempts"] == stats["accepted"] + sum(
+            v for k, v in stats.items() if k.startswith("rejected_")
+        )

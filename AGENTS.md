@@ -39,9 +39,7 @@ Natural-language object and moment retrieval across a local video library, as tw
 ├── frontend/                  # [planned, Stage 6] standalone UI, isolated from Python tooling
 ├── AGENTS.md  PROJECT_CONTEXT.md  TASKS.md  README.md  Makefile
 ├── pytest.ini  requirements.txt  requirements-dev.txt
-├── PROJECT_PLAN.md            # partly outdated; prefer PROJECT_CONTEXT.md and TASKS.md
-├── run_test_ingest.py         # LEGACY, slated for deletion (TASKS H1). Do not run: writes random vectors into the real DB
-└── pipeline/                  # LEGACY duplicate of docs/archive, slated for deletion (TASKS C-5)
+└── PROJECT_PLAN.md            # local only (untracked, git-ignored); partly outdated, prefer PROJECT_CONTEXT.md and TASKS.md
 ```
 
 Stage numbering follows `PROJECT_CONTEXT.md` (Stage 0-8). In particular: baseline retrieval evaluation (FAISS/numpy, Recall@K) is **Stage 3**, quality improvements are Stage 7, README/Makefile/packaging are Stage 8.
@@ -155,7 +153,7 @@ python3 -m src.vision.embed_crops --all --no-db
 - After changing `src/vision/`: `python3 -m pytest -q`. After changing `src/db/` or `src/api/`: DB tests (`-m db`) once they exist, and the `curl` checks above against a running server.
 - If a change alters an invariant in section 5, update this file in the same commit.
 - Keep diffs focused. Do not refactor outside the current task.
-- Actions reserved for the user: rotating the DB password, resetting the DB, deleting test data, deciding what to do with git history or whether `PROJECT_PLAN.md` stays tracked, choosing and downloading datasets, labeling evaluation queries, choosing `blur_var_min`.
+- Actions reserved for the user: rotating the DB password, resetting the DB, deleting test data, deciding what to do with git history, choosing and downloading datasets, labeling evaluation queries, choosing `blur_var_min`.
 
 ## 8. Where the Work Stands
 

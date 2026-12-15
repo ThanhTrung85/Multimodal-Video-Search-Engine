@@ -174,7 +174,7 @@ python3 src/vision/tracker.py
 **Log Terminal:**
 ```text
 requirements: Ultralytics requirement ['lap>=0.5.12'] not found, attempting AutoUpdate...
-Using Python 3.10.12 environment at: /home/thanh-trung/miniconda3/envs/video_rag
+Using Python 3.10.12 environment at: ~/miniconda3/envs/video_rag
 Resolved 2 packages in 590ms
 Downloading lap (1.6MiB)
 Downloaded lap

@@ -161,8 +161,6 @@ pytest -q -m slow
 ├── docs/
 │   └── archive/
 ├── notebooks/
-├── pipeline/
-│   └── phase_1.md
 ├── src/
 │   ├── api/
 │   ├── db/
@@ -170,17 +168,15 @@ pytest -q -m slow
 │   └── vision/
 ├── tests/
 ├── Makefile
-├── PROJECT_PLAN.md
 ├── README.md
 ├── pytest.ini
 ├── requirements.txt
-├── run_test_ingest.py
 └── .gitignore
 ```
 
 ## Stage status
 
-- Stage 1: historical prototype archived in `pipeline/phase_1.md`
+- Stage 1: historical prototype archived in `docs/archive/phase_1.md`
 - Stage 2: DONE
   - tracking refinement, metadata export, crop filtering, blur scoring
 - Stage 3: batch embedding DONE

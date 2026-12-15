@@ -225,6 +225,7 @@ class VideoTracker:
             "accepted": 0,
             "rejected_too_small": 0,
             "rejected_near_edge": 0,
+            "rejected_empty_crop": 0,
             "rejected_too_blurry": 0,
         }
         blur_scores_by_class: dict[str, list[float]] = {}
@@ -294,6 +295,7 @@ class VideoTracker:
                 px1, py1, px2, py2 = pad_bbox(x1, y1, x2, y2, self.cfg["pad_ratio"], frame_w, frame_h)
                 crop_img = frame[py1:py2, px1:px2]
                 if crop_img.size == 0:
+                    stats["rejected_empty_crop"] += 1
                     continue
 
                 # Filter: blur (normalized across crop size)
@@ -351,11 +353,13 @@ class VideoTracker:
             "accepted": stats["accepted"],
             "rejected_too_small": stats["rejected_too_small"],
             "rejected_near_edge": stats["rejected_near_edge"],
+            "rejected_empty_crop": stats["rejected_empty_crop"],
             "rejected_too_blurry": stats["rejected_too_blurry"],
             "percentages": {
                 "accepted": round((stats["accepted"] / attempts) * 100.0, 2),
                 "rejected_too_small": round((stats["rejected_too_small"] / attempts) * 100.0, 2),
                 "rejected_near_edge": round((stats["rejected_near_edge"] / attempts) * 100.0, 2),
+                "rejected_empty_crop": round((stats["rejected_empty_crop"] / attempts) * 100.0, 2),
                 "rejected_too_blurry": round((stats["rejected_too_blurry"] / attempts) * 100.0, 2),
             },
         }

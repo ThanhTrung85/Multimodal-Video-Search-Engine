@@ -460,5 +460,5 @@ class TestSamplingInterval:
         stats_path = tmp_path / "crops" / "stats_test" / "stats.json"
         assert stats_path.exists()
         stats = json.loads(stats_path.read_text())
-        totals = stats["accepted"] + stats["rejected_too_small"] + stats["rejected_near_edge"] + stats["rejected_too_blurry"]
+        totals = sum(v for k, v in stats.items() if k == "accepted" or k.startswith("rejected_"))
         assert stats["attempts"] == totals
