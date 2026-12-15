@@ -112,7 +112,7 @@ Each invariant is a rule that must hold after your change. "Gap" notes mark wher
    - `crop_path` is stored relative to the crop root (`tracker.output_dir`); resolve with `resolve_crop_path`.
    - `bbox_xyxy` is in original-frame pixel coordinates, before padding. `timestamp_sec = frame_idx / fps`, where `frame_idx` is the true video frame index (also when `vid_stride > 1`).
    - Each video gets a fresh YOLO instance so ByteTrack state never leaks between videos.
-   - Track spans (`tracks.jsonl`) are computed from all detections, not only saved crops (TASKS A1).
+   - Track spans (`tracks.jsonl`) are computed from all detections, not only saved crops; `manifest.json` records the run (fps, frame size, frames read, weights, config, git commit) next to `metadata.jsonl`.
 
 ## 6. Verification Commands
 

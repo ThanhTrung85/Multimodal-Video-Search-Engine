@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import subprocess
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +19,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
-from src.utils.config import load_section
+from src.utils.config import REPO_ROOT, load_section
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +98,81 @@ def pad_bbox(
     )
 
 
+# ── Track-span and manifest helpers ─────────────────────────────────────────
+
+def update_track_span(
+    spans: dict[int, dict[str, Any]],
+    track_id: int,
+    class_id: int,
+    frame_idx: int,
+) -> None:
+    """Record one detection of *track_id* at *frame_idx* (called before any filter)."""
+    span = spans.get(track_id)
+    if span is None:
+        spans[track_id] = {
+            "first_frame": frame_idx,
+            "last_frame": frame_idx,
+            "n_detections": 1,
+            # dict keeps insertion order, which is used to break class-count ties
+            "class_counts": {class_id: 1},
+        }
+        return
+    span["first_frame"] = min(span["first_frame"], frame_idx)
+    span["last_frame"] = max(span["last_frame"], frame_idx)
+    span["n_detections"] += 1
+    counts = span["class_counts"]
+    counts[class_id] = counts.get(class_id, 0) + 1
+
+
+def build_track_records(
+    spans: dict[int, dict[str, Any]],
+    crop_counts: dict[int, int],
+    video_id: str,
+    fps: float,
+    class_names: dict[int, str],
+) -> list[dict[str, Any]]:
+    """Turn accumulated spans into ``tracks.jsonl`` rows, sorted by track id.
+
+    ``class_id`` is the most frequent class of the track (ties go to the class seen
+    first). ``n_crops`` counts crops that were actually saved.
+    """
+    records: list[dict[str, Any]] = []
+    for track_id in sorted(spans):
+        span = spans[track_id]
+        class_id = max(span["class_counts"].items(), key=lambda kv: kv[1])[0]
+        records.append(
+            {
+                "video_id": video_id,
+                "track_id": int(track_id),
+                "class_id": int(class_id),
+                "class_name": class_names[int(class_id)],
+                "first_frame": span["first_frame"],
+                "last_frame": span["last_frame"],
+                "first_timestamp_sec": round(span["first_frame"] / fps, 4),
+                "last_timestamp_sec": round(span["last_frame"] / fps, 4),
+                "n_detections": span["n_detections"],
+                "n_crops": int(crop_counts.get(track_id, 0)),
+            }
+        )
+    return records
+
+
+def get_git_commit(repo_root: str | Path = REPO_ROOT) -> str | None:
+    """Return the current git commit hash, or None if it cannot be determined."""
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    commit = result.stdout.strip()
+    return commit if result.returncode == 0 and commit else None
+
+
 # ── Main tracker class ──────────────────────────────────────────────────────
 
 class VideoTracker:
@@ -139,6 +216,8 @@ class VideoTracker:
 
         # Per-track bookkeeping
         last_crop_frame: dict[int, int] = {}
+        # Spans are built from EVERY detection that has a track id (before any filter)
+        track_spans: dict[int, dict[str, Any]] = {}
 
         # Attempt / rejection counters
         stats = {
@@ -186,6 +265,9 @@ class VideoTracker:
             track_ids = boxes_obj.id.cpu().numpy().astype(int)
             confs = boxes_obj.conf.cpu().numpy()
             cls_ids = boxes_obj.cls.cpu().numpy().astype(int)
+
+            for track_id, cls_id in zip(track_ids, cls_ids):
+                update_track_span(track_spans, int(track_id), int(cls_id), frame_idx)
 
             for box, track_id, conf, cls_id in zip(xyxy, track_ids, confs, cls_ids):
                 x1, y1, x2, y2 = box
@@ -285,7 +367,35 @@ class VideoTracker:
         with open(meta_path, "w") as f:
             for rec in metadata_records:
                 f.write(json.dumps(rec) + "\n")
+        # ── Write tracks.jsonl (spans from all detections, not only saved crops) ──
+        crop_counts: dict[int, int] = {}
+        for rec in metadata_records:
+            crop_counts[rec["track_id"]] = crop_counts.get(rec["track_id"], 0) + 1
+        track_records = build_track_records(track_spans, crop_counts, video_id, fps, model.names)
+        tracks_path = output_base / "tracks.jsonl"
+        with open(tracks_path, "w") as f:
+            for rec in track_records:
+                f.write(json.dumps(rec) + "\n")
 
+        # ── Write manifest.json ────────────────────────────────────────────────────
+        # n_frames is the number of frames actually read: CAP_PROP_FRAME_COUNT is
+        # often inaccurate.
+        manifest = {
+            "video_id": video_id,
+            "video_path": str(video_path),
+            "fps": fps,
+            "frame_w": frame_w,
+            "frame_h": frame_h,
+            "n_frames": frame_idx,
+            "duration_sec": round(frame_idx / fps, 4),
+            "weights": self.cfg["weights"],
+            "config": dict(self.cfg),
+            "git_commit": get_git_commit(),
+            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        }
+        manifest_path = output_base / "manifest.json"
+        with open(manifest_path, "w") as f:
+            json.dump(manifest, f, indent=2, default=str)
         # ── Summary log ─────────────────────────────────────────────────
         logger.info("Video '%s' complete – %d frames, %d crops saved", video_id, frame_idx, len(metadata_records))
         logger.info("  attempts=%d accepted=%d", stats["attempts"], stats["accepted"])
@@ -299,6 +409,8 @@ class VideoTracker:
                 pct = (count / attempts) * 100.0
                 logger.info("  rejected %-12s %d (%0.2f%%)", label, count, pct)
         logger.info("  metadata written to %s", meta_path)
+        logger.info("  tracks written to %s (%d tracks)", tracks_path, len(track_records))
+        logger.info("  manifest written to %s", manifest_path)
         logger.info("  stats written to %s", stats_path)
 
         if blur_report:
