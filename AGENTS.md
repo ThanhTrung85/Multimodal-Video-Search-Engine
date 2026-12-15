@@ -87,7 +87,7 @@ Each invariant is a rule that must hold after your change. "Gap" notes mark wher
    - Re-ingesting the same video must leave row counts unchanged: upsert `videos` (`ON CONFLICT DO UPDATE`), delete that video's tracks and crops, re-insert them, all in **one transaction** (TASKS D1-D2).
    - Every crop row records `embedding_model`, and search only compares vectors of the same model.
    - Naming: `*_pk` columns are database foreign keys; `video_id` (string) and `tracker_id` are external IDs (TASKS C).
-   - Gap: `videos`/`tracks` use `DO NOTHING`, crops are inserted without a uniqueness constraint (duplicates on re-run), and column names still use the old `video_id`/`track_id` meanings (TASKS C, D).
+   - Gap: until TASKS D lands, `ingest.py` still uses `DO NOTHING` and does not write the new required columns (`embedding_model`, `conf`), so ingestion is not functional against the new schema.
 
 4. **Search (`src/db/search.py`).**
    - Return at most one result per track: the crop with the smallest cosine distance; `similarity_score = 1.0 - cosine_distance`.

@@ -7,7 +7,7 @@ class SearchRequest(BaseModel):
 class SearchResultItem(BaseModel):
     video_id: str
     video_path: str
-    track_db_id: int
+    track_pk: int
     class_name: str
     frame_idx: int
     timestamp_sec: float

@@ -42,29 +42,29 @@ def ingest_video_data(
                 t_id = crop["track_id"]
                 if t_id not in unique_tracks:
                     unique_tracks[t_id] = {
-                        "video_id": db_video.id,
-                        "track_id": t_id,
+                        "video_pk": db_video.id,
+                        "tracker_id": t_id,
                         "class_name": crop["class_name"]
                     }
             
             for t_data in unique_tracks.values():
                 stmt_track = insert(Track).values(**t_data)
                 stmt_track = stmt_track.on_conflict_do_nothing(
-                    index_elements=['video_id', 'track_id']
+                    index_elements=['video_pk', 'tracker_id']
                 )
                 session.execute(stmt_track)
 
             # Fetch the track IDs from the database to map them
-            db_tracks = session.query(Track).filter_by(video_id=db_video.id).all()
-            track_map = {t.track_id: t.id for t in db_tracks}
+            db_tracks = session.query(Track).filter_by(video_pk=db_video.id).all()
+            track_map = {t.tracker_id: t.id for t in db_tracks}
 
             # 3. Bulk Insert Crops
             crop_objects = []
             for crop in crops_data:
                 crop_objects.append(
                     Crop(
-                        video_id=db_video.id,
-                        track_id=track_map[crop["track_id"]],
+                        video_pk=db_video.id,
+                        track_pk=track_map[crop["track_id"]],
                         frame_idx=crop["frame_idx"],
                         timestamp_sec=crop["timestamp_sec"],
                         bbox_xyxy=crop["bbox_xyxy"],

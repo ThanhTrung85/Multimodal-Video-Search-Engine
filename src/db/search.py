@@ -33,8 +33,8 @@ def search_similar_crops(
                 Crop.id.label("crop_id"), 
                 distance_expr
             )
-            .distinct(Crop.track_id)
-            .order_by(Crop.track_id, distance_expr.asc())
+            .distinct(Crop.track_pk)
+            .order_by(Crop.track_pk, distance_expr.asc())
             .subquery()
         )
 
@@ -48,8 +48,8 @@ def search_similar_crops(
                 Video.file_path
             )
             .join(subq, Crop.id == subq.c.crop_id)
-            .join(Track, Crop.track_id == Track.id)
-            .join(Video, Crop.video_id == Video.id)
+            .join(Track, Crop.track_pk == Track.id)
+            .join(Video, Crop.video_pk == Video.id)
             .order_by(subq.c.distance.asc())
             .limit(top_k)
             .all()
@@ -61,7 +61,7 @@ def search_similar_crops(
             formatted_results.append({
                 "video_id": video_id,
                 "video_path": file_path,
-                "track_db_id": crop.track_id,
+                "track_pk": crop.track_pk,
                 "class_name": class_name,
                 "frame_idx": crop.frame_idx,
                 "timestamp_sec": crop.timestamp_sec,
