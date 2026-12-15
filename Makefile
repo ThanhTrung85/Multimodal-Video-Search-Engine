@@ -1,4 +1,4 @@
-.PHONY: test test-slow db-up db-down track embed embed-all
+.PHONY: test test-slow db-up db-down track embed embed-all env api
 
 PYTHON ?= python
 PYTEST ?= pytest
