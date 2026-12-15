@@ -10,6 +10,7 @@ from src.api.schemas import SearchRequest, SearchResponse
 from src.db.database import init_db, session_scope
 from src.db.models import Video
 from src.db.search import search_similar_crops
+from src.utils.config import resolve_video_path
 from src.vision.embedder import CLIPEmbedder
 
 # Global dictionary to hold loaded AI models
@@ -67,10 +68,11 @@ async def stream_video(video_id: str, request: Request):
     """
     with session_scope() as db:
         video_record = db.query(Video).filter(Video.video_id == video_id).first()
-        if not video_record or not os.path.exists(video_record.file_path):
+        resolved_path = resolve_video_path(video_record.file_path) if video_record else None
+        if resolved_path is None or not resolved_path.exists():
             raise HTTPException(status_code=404, detail="Video not found")
-            
-    file_path = video_record.file_path
+
+    file_path = str(resolved_path)
     file_size = os.path.getsize(file_path)
     range_header = request.headers.get("Range")
 

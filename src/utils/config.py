@@ -101,3 +101,39 @@ def resolve_crop_path(crops_root: str | Path, crop_path: str | Path) -> Path:
     if crop_rel.is_absolute():
         return crop_rel
     return Path(crops_root) / crop_rel
+
+
+DEFAULT_CONFIG_PATH = REPO_ROOT / "configs" / "vision.yaml"
+
+
+def get_video_root(config_path: str | Path | None = None) -> Path:
+    """Return ``paths.video_root`` as an absolute path (a relative value is taken from the repo root)."""
+    cfg = load_section(config_path or DEFAULT_CONFIG_PATH, "paths", {"video_root": "data/raw_videos"})
+    root = Path(cfg["video_root"])
+    return root if root.is_absolute() else REPO_ROOT / root
+
+
+def video_path_for_storage(video_path: str | Path, config_path: str | Path | None = None) -> str:
+    """Return the string stored in ``videos.file_path``.
+
+    Relative to ``paths.video_root`` (POSIX separators) when the file lies inside it,
+    otherwise the absolute path.
+    """
+    absolute = Path(video_path).resolve()
+    root = get_video_root(config_path).resolve()
+    try:
+        return absolute.relative_to(root).as_posix()
+    except ValueError:
+        return str(absolute)
+
+
+def resolve_video_path(file_path: str | Path, config_path: str | Path | None = None) -> Path:
+    """Turn a stored ``videos.file_path`` back into a filesystem path.
+
+    Absolute values are returned unchanged; relative ones are joined under
+    ``paths.video_root``. (Guarding against paths that escape the root is done in the API.)
+    """
+    path = Path(file_path)
+    if path.is_absolute():
+        return path
+    return get_video_root(config_path) / path

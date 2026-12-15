@@ -87,7 +87,6 @@ Each invariant is a rule that must hold after your change. "Gap" notes mark wher
    - Re-ingesting the same video must leave row counts unchanged: upsert `videos` (`ON CONFLICT DO UPDATE`), delete that video's tracks and crops, re-insert them, all in **one transaction** (TASKS D1-D2).
    - Every crop row records `embedding_model`, and search only compares vectors of the same model.
    - Naming: `*_pk` columns are database foreign keys; `video_id` (string) and `tracker_id` are external IDs (TASKS C).
-   - Gap: until TASKS D lands, `ingest.py` still uses `DO NOTHING` and does not write the new required columns (`embedding_model`, `conf`), so ingestion is not functional against the new schema.
 
 4. **Search (`src/db/search.py`).**
    - Return at most one result per track: the crop with the smallest cosine distance; `similarity_score = 1.0 - cosine_distance`.
@@ -108,6 +107,7 @@ Each invariant is a rule that must hold after your change. "Gap" notes mark wher
 
 7. **Data contracts.**
    - `crop_path` is stored relative to the crop root (`tracker.output_dir`); resolve with `resolve_crop_path`.
+   - `videos.file_path` is relative to `paths.video_root` when inside it, else absolute; resolve with `resolve_video_path`.
    - `bbox_xyxy` is in original-frame pixel coordinates, before padding. `timestamp_sec = frame_idx / fps`, where `frame_idx` is the true video frame index (also when `vid_stride > 1`).
    - Each video gets a fresh YOLO instance so ByteTrack state never leaks between videos.
    - Track spans (`tracks.jsonl`) are computed from all detections, not only saved crops; `manifest.json` records the run (fps, frame size, frames read, weights, config, git commit) next to `metadata.jsonl`.
