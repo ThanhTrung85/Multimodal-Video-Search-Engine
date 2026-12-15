@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote_plus
+from urllib.parse import quote
 
 import yaml
 from dotenv import load_dotenv
@@ -58,8 +58,10 @@ def get_database_url(db_name: str | None = None) -> str:
             "(copy docker/.env.example to docker/.env)."
         )
 
-    user = quote_plus(os.environ["POSTGRES_USER"])
-    password = quote_plus(os.environ["POSTGRES_PASSWORD"])
+    # SQLAlchemy decodes URL credentials with unquote(), so use quote() (a space
+    # must become %20, not '+').
+    user = quote(os.environ["POSTGRES_USER"], safe="")
+    password = quote(os.environ["POSTGRES_PASSWORD"], safe="")
     host = _env("POSTGRES_HOST") or "localhost"
     port = _env("POSTGRES_PORT") or "5432"
     database = db_name or os.environ["POSTGRES_DB"]

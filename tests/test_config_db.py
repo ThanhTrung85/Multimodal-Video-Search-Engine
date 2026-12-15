@@ -8,6 +8,7 @@ import sys
 
 import pytest
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 
 from src.db import database
 from src.utils import config
@@ -60,13 +61,15 @@ def test_url_uses_host_and_port_and_db_name_override(clean_env):
     assert get_database_url("videorag_test") == "postgresql+psycopg2://alice:pw@dbhost:6543/videorag_test"
 
 
-def test_password_is_url_encoded(clean_env):
+def test_password_is_url_encoded_and_round_trips(clean_env):
     clean_env.setenv("POSTGRES_USER", "al ice")
-    clean_env.setenv("POSTGRES_PASSWORD", "p@ss:w/rd#1")
+    clean_env.setenv("POSTGRES_PASSWORD", "p w+@:/#%x")
     clean_env.setenv("POSTGRES_DB", "d")
     url = get_database_url()
-    assert "p%40ss%3Aw%2Frd%231" in url
-    assert "al+ice" in url
+    assert "p%20w%2B%40%3A%2F%23%25x" in url
+    parsed = make_url(url)
+    assert parsed.username == "al ice"
+    assert parsed.password == "p w+@:/#%x"
 
 
 def test_missing_variables_raise_and_name_them(clean_env):
