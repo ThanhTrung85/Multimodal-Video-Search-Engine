@@ -5,14 +5,18 @@ class SearchRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20, description="Number of results to return")
 
 class SearchResultItem(BaseModel):
+    crop_id: int
     video_id: str
-    video_path: str
     track_pk: int
+    tracker_id: int
     class_name: str
     frame_idx: int
     timestamp_sec: float
     bbox_xyxy: list[float] | dict  # Supports list or dict depending on DB serialization
-    crop_path: str
+    frame_w: int | None
+    frame_h: int | None
+    track_start_sec: float | None
+    track_end_sec: float | None
     cosine_distance: float
     similarity_score: float
 
