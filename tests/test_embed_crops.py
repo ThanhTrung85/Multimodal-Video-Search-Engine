@@ -61,7 +61,7 @@ class TestEmbedVideo:
             saved = [json.loads(line) for line in f]
         assert [r["frame_idx"] for r in saved] == [0, 2]
 
-    def test_embed_video_all_failures_skip_output(self, tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    def test_embed_video_all_failures_skip_output(self, tmp_path: Path) -> None:
         class FakeEmbedder:
             model_name = "fake"
             dim = 2
@@ -80,12 +80,11 @@ class TestEmbedVideo:
         out_dir = tmp_path / "embeddings"
         from src.vision.embed_crops import embed_video
 
-        with caplog.at_level("ERROR"):
+        with pytest.raises(RuntimeError, match="No valid crop embeddings"):
             embed_video("vid_bad", FakeEmbedder(), crops_dir=str(crops_root), output_dir=str(out_dir), ingest_db=False)
 
         assert not (out_dir / "vid_bad.npy").exists()
         assert not (out_dir / "vid_bad_meta.jsonl").exists()
-        assert "No valid crop embeddings" in caplog.text
 
     def test_two_videos_do_not_share_state(self, tmp_path: Path) -> None:
         class FakeEmbedder:
