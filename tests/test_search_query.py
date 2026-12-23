@@ -99,6 +99,7 @@ class TestSearchResultItemSchema:
             track_end_sec=6.0,
             cosine_distance=0.1,
             similarity_score=0.9,
+            thumbnail_url="/api/crops/1/thumbnail",
         )
         assert item.video_id == "test2"
         assert item.tracker_id == 7
