@@ -54,6 +54,7 @@ async def search_video_objects(request: SearchRequest):
         # Execute the search pipeline from Stage 4
         results = search_similar_crops(
             query_vector=query_vector, 
+            model_name=embedder.model_name,
             top_k=request.top_k
         )
         

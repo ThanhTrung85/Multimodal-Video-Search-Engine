@@ -290,12 +290,10 @@ def embed_video(
     valid_records = [records[i] for i in valid_idx]
 
     if not valid_idx:
-        logger.error(
-            "No valid crop embeddings for video '%s' from %s; skipping output files.",
-            video_id,
-            meta_path,
+        raise RuntimeError(
+            f"No valid crop embeddings for video '{video_id}' from {meta_path} "
+            "(all crops failed to load)."
         )
-        return
 
     if embeddings.shape[0] != len(valid_records):
         raise RuntimeError(
