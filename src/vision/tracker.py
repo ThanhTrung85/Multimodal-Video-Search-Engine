@@ -11,6 +11,8 @@ import argparse
 import json
 import logging
 import subprocess
+import shutil
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -171,7 +173,26 @@ def get_git_commit(repo_root: str | Path = REPO_ROOT) -> str | None:
         return None
     commit = result.stdout.strip()
     return commit if result.returncode == 0 and commit else None
+def prepare_output_dir(output_root: str | Path, video_id: str, keep_old: bool = False) -> Path:
+    """Return <output_root>/<video_id>, deleting old contents first unless keep_old.
 
+    Refuses anything that could delete outside <output_root>/<video_id>.
+    """
+    if not video_id or video_id in {".", ".."} or "/" in video_id or "\\" in video_id:
+        raise ValueError(f"Unsafe video_id for output directory: {video_id!r}")
+
+    root = Path(output_root).resolve()
+    base = root / video_id
+    if base.is_symlink():
+        raise ValueError(f"Refusing to use symlink as output directory: {base}")
+    if base.resolve().parent != root:
+        raise ValueError(f"Output directory escapes crop root: {base}")
+
+    if base.exists() and not keep_old:
+        logger.info("Removing old crops of video '%s': %s", video_id, base)
+        shutil.rmtree(base)
+    base.mkdir(parents=True, exist_ok=True)
+    return base
 
 # ── Main tracker class ──────────────────────────────────────────────────────
 
@@ -187,6 +208,7 @@ class VideoTracker:
         video_path: str | Path,
         video_id: str,
         blur_report: bool = False,
+        keep_old: bool = False,
     ) -> list[dict[str, Any]]:
         """Run the full tracking + cropping pipeline on one video.
 
@@ -231,8 +253,7 @@ class VideoTracker:
         blur_scores_by_class: dict[str, list[float]] = {}
 
         # Output paths
-        output_base = Path(self.cfg["output_dir"]) / video_id
-        output_base.mkdir(parents=True, exist_ok=True)
+        output_base = prepare_output_dir(self.cfg["output_dir"], video_id, keep_old=keep_old)
 
         metadata_records: list[dict[str, Any]] = []
         frame_idx = 0
@@ -448,6 +469,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--video-id", required=True, help="Unique identifier for this video.")
     parser.add_argument("--config", default="configs/vision.yaml", help="Path to vision.yaml config file.")
     parser.add_argument("--blur-report", action="store_true", help="Print blur-score percentiles by class_name after processing.")
+    parser.add_argument("--keep-old", action="store_true", help="Do not delete existing crops of this video-id before running.")
     return parser.parse_args()
 
 
@@ -456,7 +478,7 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s  %(levelname)-8s  %(name)s  %(message)s")
     cfg = load_config(args.config)
     tracker = VideoTracker(cfg)
-    tracker.process_video(args.video, args.video_id, blur_report=args.blur_report)
+    tracker.process_video(args.video, args.video_id, blur_report=args.blur_report, keep_old=args.keep_old)
 
 
 if __name__ == "__main__":

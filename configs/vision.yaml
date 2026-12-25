@@ -7,8 +7,8 @@ tracker:
   # COCO class IDs: person=0, bicycle=1, car=2, motorcycle=3, bus=5, truck=7
   classes: [0, 1, 2, 3, 5, 7]
   conf_min: 0.25
-  vid_stride: 1
-  sample_interval_sec: 0.6
+  vid_stride: 6
+  sample_interval_sec: 0.48
   pad_ratio: 0.1
   min_box_w: 32
   min_box_h: 32
