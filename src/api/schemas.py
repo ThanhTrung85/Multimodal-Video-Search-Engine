@@ -41,3 +41,11 @@ class HealthResponse(BaseModel):
     embedding_model: str | None
     db_ok: bool
     models_in_db: dict[str, int]
+
+class VideoInfo(BaseModel):
+    video_id: str
+    name: str
+    duration_sec: float | None
+    fps: float | None
+    width: int | None
+    height: int | None

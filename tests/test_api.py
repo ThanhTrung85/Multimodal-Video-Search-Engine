@@ -231,3 +231,63 @@ class TestCorsOrigins:
     def test_from_config(self, monkeypatch):
         monkeypatch.delenv("CORS_ORIGINS", raising=False)
         assert "http://localhost:5173" in api_main._cors_origins()
+
+
+class _FakeRow:
+    def __init__(self, mapping: dict):
+        self._mapping = mapping
+
+
+class _FakeSession:
+    def __init__(self, rows):
+        self.rows = rows
+        self.statements = []
+
+    def execute(self, stmt):
+        self.statements.append(stmt)
+        rows = self.rows
+
+        class _Result:
+            def all(self_inner):
+                return rows
+
+        return _Result()
+
+
+class TestVideosEndpoint:
+    def test_lists_videos_without_file_path(self, client, monkeypatch):
+        rows = [
+            {"video_id": "a", "name": "a.mp4", "duration_sec": 18.24, "fps": 25.0,
+             "width": 3240, "height": 2160, "file_path": "/secret/a.mp4"},
+            {"video_id": "b", "name": "b.mp4", "duration_sec": None, "fps": None,
+             "width": None, "height": None},
+        ]
+        monkeypatch.setattr(api_main, "_list_videos", lambda: rows)
+        resp = client.get("/api/videos")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert [v["video_id"] for v in body] == ["a", "b"]
+        assert body[0] == {"video_id": "a", "name": "a.mp4", "duration_sec": 18.24,
+                           "fps": 25.0, "width": 3240, "height": 2160}
+        assert "file_path" not in resp.text and "secret" not in resp.text
+
+    def test_query_is_ordered_by_video_id_and_selects_no_path(self, monkeypatch):
+        from contextlib import contextmanager
+
+        session = _FakeSession([_FakeRow({"video_id": "a", "name": "a", "duration_sec": 1.0,
+                                          "fps": 25.0, "width": 10, "height": 10})])
+
+        @contextmanager
+        def fake_scope():
+            yield session
+
+        monkeypatch.setattr(api_main, "session_scope", fake_scope)
+        assert api_main._list_videos()[0]["video_id"] == "a"
+        sql = str(session.statements[0]).lower()
+        assert "order by videos.video_id" in sql
+        assert "file_path" not in sql
+
+    def test_empty_list(self, client, monkeypatch):
+        monkeypatch.setattr(api_main, "_list_videos", lambda: [])
+        resp = client.get("/api/videos")
+        assert resp.status_code == 200 and resp.json() == []
