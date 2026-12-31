@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import func, select
 
-from src.api.schemas import HealthResponse, SearchRequest, SearchResponse
+from src.api.schemas import HealthResponse, SearchRequest, SearchResponse, VideoInfo
 from src.db.database import init_db, session_scope
 from src.db.models import Crop, Video
 from src.db.search import search_similar_crops
@@ -108,6 +108,17 @@ def _models_in_db() -> dict[str, int]:
             select(Crop.embedding_model, func.count()).group_by(Crop.embedding_model)
         ).all()
     return {model: int(count) for model, count in rows}
+
+
+def _list_videos() -> list[dict]:
+    """Public video metadata ordered by ``video_id`` (read-only; no file paths)."""
+    with session_scope() as db:
+        rows = db.execute(
+            select(
+                Video.video_id, Video.name, Video.duration_sec, Video.fps, Video.width, Video.height
+            ).order_by(Video.video_id)
+        ).all()
+    return [dict(row._mapping) for row in rows]
 
 
 def _lookup_video_file_path(video_id: str) -> str | None:
@@ -239,6 +250,12 @@ def crop_thumbnail(crop_id: int):
     return FileResponse(
         path, media_type="image/jpeg", headers={"Cache-Control": THUMBNAIL_CACHE_CONTROL}
     )
+
+
+@app.get("/api/videos", response_model=list[VideoInfo])
+def list_videos() -> list[VideoInfo]:
+    """List indexed videos for the UI filter."""
+    return [VideoInfo(**row) for row in _list_videos()]
 
 
 @app.get("/api/videos/{video_id}/stream")

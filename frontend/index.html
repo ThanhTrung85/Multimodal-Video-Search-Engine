@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Video Search</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1 data-text="appTitle"></h1>
+  </header>
+
+  <main class="layout">
+    <form id="search-form" class="search-form" autocomplete="off">
+      <div class="search-row">
+        <input id="query-input" type="search" maxlength="300" required>
+        <button id="search-button" type="submit" data-text="searchButton"></button>
+      </div>
+
+      <div class="filters">
+        <label class="filter">
+          <span data-text="videoFilterLabel"></span>
+          <select id="video-select"></select>
+        </label>
+
+        <label class="filter">
+          <span data-text="topKLabel"></span>
+          <select id="topk-select"></select>
+        </label>
+
+        <fieldset class="filter class-filter">
+          <legend data-text="classFilterLabel"></legend>
+          <div id="class-checkboxes" class="checkbox-row"></div>
+        </fieldset>
+      </div>
+    </form>
+
+    <section id="player-section" class="player-section" hidden>
+      <div class="player-header">
+        <h2 id="player-title"></h2>
+        <button id="close-player-button" type="button" class="secondary" data-text="closePlayerButton"></button>
+      </div>
+      <div id="video-wrapper" class="video-wrapper">
+        <video id="video-player" controls preload="metadata" playsinline></video>
+        <canvas id="bbox-canvas" class="bbox-canvas"></canvas>
+      </div>
+      <div class="player-controls">
+        <button id="jump-match-button" type="button" data-text="jumpToMatchButton"></button>
+        <button id="track-start-button" type="button" data-text="trackStartButton"></button>
+        <span id="player-info" class="player-info"></span>
+      </div>
+      <p id="player-status" class="status status-error" role="alert" hidden></p>
+    </section>
+
+    <p id="translated-query" class="translated-query" hidden></p>
+    <p id="search-status" class="status" role="status" hidden></p>
+    <div id="results-grid" class="results-grid"></div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -130,6 +130,19 @@ This writes output to `data/embeddings/` as:
 - `<video_id>.npy`
 - `<video_id>_meta.jsonl`
 
+## Run the web UI
+
+The UI in `frontend/` is plain HTML/CSS/JS (no build step). From the repository root, in three terminals:
+
+```bash
+docker compose -f docker/docker-compose.yml --env-file docker/.env up -d db
+python3 -m uvicorn src.api.main:app --host 127.0.0.1 --port 8000
+python3 -m http.server 5173 --bind 127.0.0.1 --directory frontend
+```
+
+Open <http://localhost:5173> (use `localhost`, which matches `api.cors_origins` in `configs/vision.yaml`).
+The API address is the `API_BASE` constant at the top of `frontend/app.js`.
+
 ## Run tests
 
 Fast test suite:
